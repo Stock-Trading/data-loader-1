@@ -1,5 +1,6 @@
 package com.stocktrading.dataloader1.domain.usecase;
 
+import com.stocktrading.dataloader1.domain.exception.ObtainSubscriptionUseCaseException;
 import com.stocktrading.dataloader1.domain.model.FinancialInstrumentModel;
 import com.stocktrading.dataloader1.domain.model.SubscriptionModel;
 import com.stocktrading.dataloader1.domain.ports.FinancialInstrumentRepository;
@@ -31,12 +32,32 @@ public class ObtainCurrentSubscriptionUseCase {
     @Scheduled(fixedDelay = 5000)
     @Async
     public void obtainSubscription() {
-        SubscriptionModel model = subscriptionManagerClient.getSubscription();
-        log.info("Current subscription: {}", model.toString());
-        checkForChange(model);
+        SubscriptionModel model;
+        try {
+            model = subscriptionManagerClient.getSubscription();
+            log.info("Current subscription: {}", model.toString());
+        } catch (RuntimeException e) {
+            log.error("Obtaining a subscription failed with {}, message: {}", e.getClass(), e.getMessage());
+            throw new ObtainSubscriptionUseCaseException("Obtaining a subscription failed");
+        }
+        try {
+            checkForChange(model);
+        } catch (RuntimeException e) {
+            log.error("Checking for change in subscription failed with {}, message: {}", e.getClass(), e.getMessage());
+            throw new ObtainSubscriptionUseCaseException("Checking for change in current subscription failed");
+        }
+
     }
 
-    /// compares latest subscription (not yet subscribed) with the current one
+    /**
+     * Synchronizes the currently subscribed financial instruments with the latest subscription.
+     * Instruments present in the repository but absent from the latest subscription are
+     * unsubscribed by symbol, while instruments in the latest subscription that are not yet
+     * present in the repository are subscribed.
+     *
+     * @param latestSubscription the most recently obtained subscription containing the
+     *                           instruments that should currently be subscribed
+     */
     private void checkForChange(SubscriptionModel latestSubscription) {
         List<FinancialInstrumentModel> oldFIs = financialInstrumentRepository.findAll();
         List<FinancialInstrumentModel> newFIs = latestSubscription.financialInstrumentModelList();
