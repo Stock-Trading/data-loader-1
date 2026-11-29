@@ -60,13 +60,18 @@ class SubscriptionManagerClientService implements SubscriptionManagerClient {
 
         SubscriptionResponseDto subscriptionResponseDto = response.getBody();
         log.debug("Response status in getSubscription: {}", response.getStatusCode());
+        if (subscriptionResponseDto == null) {
+            log.error("Subscription Manager service returned null body on getSubsription() call");
+            throw new SubscriptionManagerClientException("Subscription response body is null");
+        }
         validateDataLoaderUuid(subscriptionResponseDto);
         return mapper.mapToModel(subscriptionResponseDto);
     }
 
     private void validateDataLoaderUuid(SubscriptionResponseDto subscriptionResponseDto) {
         if (!subscriptionResponseDto.dataLoaderUuid().equals(dataLoaderModel.getUuid())){
-            throw new RuntimeException("Validation of Data Loader UUID failed! Received in response: " + subscriptionResponseDto.dataLoaderUuid() +
+            throw new SubscriptionManagerClientException("Validation of Data Loader UUID failed! Received in response: "
+                    + subscriptionResponseDto.dataLoaderUuid() +
                     ", actual UUID of this instance of Data Loader" + dataLoaderModel.getUuid());
         }
     }
