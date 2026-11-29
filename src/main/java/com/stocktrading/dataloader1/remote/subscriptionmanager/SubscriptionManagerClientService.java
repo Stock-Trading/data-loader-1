@@ -29,6 +29,10 @@ class SubscriptionManagerClientService implements SubscriptionManagerClient {
                 .uri("http://localhost:8080/api/v1/internal/dataLoader/" + requestDto.uuid())
                 .retrieve()
                 .toEntity(DataLoaderDto.class);
+        if (response.getBody() == null) {
+            log.error("Response body of registration to Subscription Manager request is null");
+            throw new SubscriptionManagerClientException("Response body is null");
+        }
         var responseDto = response.getBody();
         log.debug("Response status in registerToSubscriptionManager(): {}", response.getStatusCode());
         log.info("Successfully registered Data Loader in Subscription Manager under uuid {}. Checked in at {}",
@@ -44,6 +48,10 @@ class SubscriptionManagerClientService implements SubscriptionManagerClient {
                 .uri("http://localhost:8080/api/v1/internal/dataLoader/" + requestDto.uuid() + "/last-connection-time")
                 .retrieve()
                 .toEntity(DataLoaderDto.class);
+        if (response.getBody() == null) {
+            log.error("Response body of check in to Subscription Manager request is null");
+            throw new SubscriptionManagerClientException("Response body is null");
+        }
         var responseDto = response.getBody();
         log.debug("Response status in checkInToSubscriptionManager(): {}", response.getStatusCode());
         log.debug("Successfully checked-in Data Loader in Subscription Manager at {}.",
